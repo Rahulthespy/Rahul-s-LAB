@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Post-Quantum Clock Finder</title>
+<meta name="description" content="Pick the jurisdictions you and your clients answer to and find your earliest post-quantum dates. By Rambhul Singh.">
+<meta property="og:title" content="Post-Quantum Clock Finder">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+/* Layout: one narrow column of console-style cards. The earliest-date finder is the hero; the seven steps and questions follow. Dark-only to match the LinkedIn infographic. */
+:root{
+  --bg:#0b0d12; --panel:#141821; --panel2:#1b202b; --line:#262c39; --dot:#2a3140;
+  --txt:#eef1f6; --mut:#98a2b3; --soft:#d7dce5; --amber:#ffb547; --red:#ff5d6c; --green:#3ddc97; --blue:#6cb4ff;
+  --redbg:#3a1b20; --amberbg:#2a2213; --greenbg:#10201a;
+  --display:Rubik,"Segoe UI",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font:16px/1.5 var(--display);margin:0;
+  padding-block:32px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:18px}
+.kicker{font:600 13px var(--mono);color:var(--amber);letter-spacing:2px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,50px);font-weight:800;line-height:1.06;margin:8px 0 10px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--red)}
+.lede{color:var(--soft);max-width:62ch;margin:0}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:22px 24px;min-width:0}
+.hd{font:700 12px var(--mono);letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;margin:0 0 14px}
+h2{font-size:22px;margin:0 0 6px;text-wrap:balance}
+.muted{color:var(--mut);font-size:14px;margin:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+/* simulator */
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px 24px;margin-top:18px}
+.ctl label{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:15px}
+.ctl output{font:700 16px var(--mono);color:var(--amber);font-variant-numeric:tabular-nums}
+.ctl input[type=range]{width:100%;accent-color:var(--amber);margin:8px 0 0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.tools span{font-size:13px;color:var(--mut)}
+.ghost{background:var(--panel2);border:1.5px solid var(--line);color:var(--txt);font:500 14px var(--display);padding:7px 12px;border-radius:999px;cursor:pointer}
+.sim{margin-top:18px;display:grid;grid-template-columns:minmax(0,280px) 1fr;gap:22px;align-items:center;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:18px}
+@media (max-width:620px){.sim{grid-template-columns:1fr}}
+.dots{display:grid;grid-template-columns:repeat(20,1fr);gap:4px}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--dot)}
+.dots i.on{background:var(--red)}
+.cap{font-size:13px;color:var(--mut);margin:8px 0 0}
+.cap b{color:var(--red)}
+.split{display:flex;height:30px;border-radius:8px;overflow:hidden;background:var(--dot)}
+.split b{display:block;height:100%;background:var(--red)}
+.legend{display:flex;justify-content:space-between;gap:10px;font:600 13px var(--mono);margin-top:6px}
+.legend .a{color:var(--red)}.legend .b{color:var(--mut);text-align:right}
+.say{margin:14px 0 0;font-size:18px;font-weight:600;line-height:1.35}
+.say b{color:var(--red)}
+.say2{margin:6px 0 0;color:var(--soft);font-size:15px}
+/* checklist */
+.items{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:12px}
+.item{display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center;padding:14px 16px;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px}
+.item .t{font-weight:600;line-height:1.35;min-width:0}
+.item .t small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:3px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{background:transparent;border:0;color:var(--mut);font:600 13px var(--mono);padding:8px 11px;cursor:pointer;white-space:nowrap}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed="true"][data-v="0"]{background:var(--redbg);color:var(--red)}
+.seg button[aria-pressed="true"][data-v="1"]{background:var(--amberbg);color:var(--amber)}
+.seg button[aria-pressed="true"][data-v="2"]{background:var(--greenbg);color:var(--green)}
+@media (max-width:560px){.item{grid-template-columns:1fr}.seg{justify-self:start}}
+.result{margin-top:18px;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;border-radius:12px;padding:18px;border:1.5px solid var(--line);background:var(--panel2)}
+@media (max-width:560px){.result{grid-template-columns:1fr}}
+.meter{width:132px;height:132px}
+.result b.stage{display:block;font-size:22px;line-height:1.2}
+.result p{margin:6px 0 0;color:var(--soft)}
+.next{margin-top:10px;font-size:15px;color:var(--soft)}
+.next b{color:var(--amber)}
+/* evidence */
+.ev{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px 22px}
+.ev .n{font-size:40px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.ev p{margin:6px 0 0;font-size:15px;color:var(--soft)}
+.ev small{display:block;font-size:13px;color:var(--mut);margin-top:6px}
+.ev a,.src a{color:var(--blue);word-break:break-word}
+.src{font-size:13px;color:var(--mut);margin:16px 0 0}
+.qs{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.qs li{display:flex;gap:12px;font-size:18px;font-weight:600;line-height:1.35}
+.qs i{font-style:normal;flex:none;width:30px;height:30px;border-radius:8px;background:var(--amberbg);color:var(--amber);font:700 15px var(--mono);display:grid;place-items:center}
+.close{border-left:6px solid var(--amber);padding:6px 0 6px 18px;font-size:clamp(22px,4vw,30px);font-weight:800;line-height:1.25;text-wrap:balance}
+.close span{color:var(--red)}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);padding-top:12px}
+footer b{color:var(--txt)}
+@media (prefers-reduced-motion:no-preference){.split b,#arc{transition:all .25s}}
+
+.jur{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:18px}
+.jur label{display:flex;gap:10px;align-items:flex-start;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;min-width:0}
+.jur label:has(input:checked){border-color:var(--amber)}
+.jur input{width:18px;height:18px;margin-top:2px;accent-color:var(--amber);flex:none}
+.jur b{display:block;font-size:15px}
+.jur small{display:block;color:var(--mut);font-size:13px;margin-top:2px;line-height:1.35}
+.tag{display:inline-block;font:700 10.5px var(--mono);letter-spacing:1px;color:var(--amber);border:1px solid #5a4520;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+.clock{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.clock div{background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.clock span{display:block;font:700 11px var(--mono);letter-spacing:1.2px;color:var(--mut);text-transform:uppercase}
+.clock b{display:block;font-size:26px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums;line-height:1.1}
+.clock small{display:block;color:var(--soft);font-size:13px;margin-top:6px;line-height:1.35}
+.say{margin:14px 0 0;font-size:17px;font-weight:600;line-height:1.4}
+.say b{color:var(--amber)}
+</style>
+</head><body>
+<div class="wrap">
+<header>
+  <div class="kicker">// Post-quantum: the five clocks of quantum readiness</div>
+  <h1>Your deadline travels <em>with your customers.</em></h1>
+  <p class="lede">If you bank, host, build or supply for clients in Singapore, Hong Kong, Seoul or Tokyo, their regulators' dates reach you through questionnaires and contracts. Pick the jurisdictions you serve and find your earliest date.</p>
+</header>
+
+<section class="card" aria-labelledby="fh">
+  <div class="hd">Earliest-date finder</div>
+  <h2 id="fh">Which clocks are you on?</h2>
+  <p class="muted">The ticks below are an example. Set them to the regulators you and your major clients answer to. Several dates are still proposals or drafts, as marked.</p>
+  <div class="jur" id="jur"></div>
+  <div class="clock" id="clock" aria-live="polite"></div>
+  <p class="say" id="say"></p>
+  <p class="src">"Inventory done by" is my rule of thumb, a year before the earliest plan is due. Adjust it to your own estate. Dates shown at the end of the stated period.</p>
+</section>
+
+<section class="card" aria-labelledby="chk">
+  <div class="hd">Seven steps</div>
+  <h2 id="chk">Is your roadmap on the right clock?</h2>
+  <p class="muted">The answers below are an example. Set each one for your own organisation.</p>
+  <ul class="items" id="items"></ul>
+  <div class="tools"><button class="ghost" type="button" id="reset">Reset to No</button></div>
+  <div class="result" aria-live="polite">
+    <svg class="meter" viewBox="0 0 120 120" role="img" aria-labelledby="mt"><title id="mt">Score</title>
+      <circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="12"/>
+      <circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="var(--red)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" transform="rotate(-90 60 60)"/>
+      <text id="num" x="60" y="62" text-anchor="middle" dominant-baseline="middle" fill="var(--txt)" font-family="Rubik,sans-serif" font-weight="800" font-size="30">0</text>
+      <text x="60" y="86" text-anchor="middle" fill="var(--mut)" font-family="JetBrains Mono,monospace" font-size="10">OUT OF 14</text>
+    </svg>
+    <div><b class="stage" id="stage"></b><p id="stageTxt"></p><div class="next" id="next"></div></div>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="qh">
+  <div class="hd" id="qh">Three better questions</div>
+  <ul class="qs">
+    <li><i>1</i><span>Which jurisdictions do our largest clients answer to?</span></li>
+    <li><i>2</i><span>What would we send if a Singapore bank asked for our migration plan tomorrow?</span></li>
+    <li><i>3</i><span>Which supplier contracts carry a post-quantum date?</span></li>
+  </ul>
+  <p class="src">Sources: <a href="https://www.digitaltoday.co.kr/en/view/126098/nis-releases-cryptography-security-standards-and-post-quantum-cryptography-migration-guidebook-for-public-agencies">South Korea NIS draft</a> · <a href="https://www.allenandgledhill.com/sg/publication/articles/34901/mas-consults-on-circular-on-quantum-safe-migration-and-timelines-for-financial-sector">MAS consultation</a> · <a href="https://www.info.gov.hk/gia/general/202611/02/P2026110200587.htm">HKMA</a> · <a href="https://postquantum.com/security-pqc/japan-nco-pqc-2035-target/">Japan NCO</a> · <a href="https://www.inss.org.il/publication/quantum-readiness/">INSS</a> · <a href="https://u.ae/en/about-the-uae/strategies-initiatives-and-awards/policies/cyber-activities/National-Encryption-Policy">UAE National Encryption Policy</a></p>
+</section>
+
+<div class="close">Set by your strictest customer's regulator, <span>not your own.</span></div>
+<footer><span><b>Rambhul Singh</b></span><span>Companion to the LinkedIn post</span></footer>
+</div>
+
+<script>
+var $=function(id){return document.getElementById(id)};
+// d = [plan, critical, all] as decimal years at the end of the stated period; null = no date.
+var J=[
+ ['sgcii','Singapore: designated critical infrastructure owners','MAS consultation, critical infrastructure by 2029','PROPOSED',[2027.5,2030,2035],0],
+ ['sgbig','Singapore: systemic banks and critical operators','MAS consultation','PROPOSED',[2027.5,2031,2035],1],
+ ['sg','Singapore: other financial institutions','MAS consultation','PROPOSED',[2028,2031,2035],0],
+ ['hk','Hong Kong: banks','HKMA target of full readiness','TARGET',[null,2031,null],1],
+ ['kr','South Korea: state and public bodies','NIS draft standards','DRAFT',[null,2032,null],0],
+ ['jp','Japan: government systems','Roadmap during fiscal 2026','IN PRINCIPLE',[2027.25,null,2036],0],
+ ['ae','UAE: government entities','Approved plans required','NO SINGLE DATE',[null,null,null],1]
+];
+function nowY(){var d=new Date();return d.getFullYear()+(d.getMonth()+1)/12}
+var on={};J.forEach(function(j){on[j[0]]=!!j[5]});
+function fmt(y){if(y==null)return '–';var yr=Math.floor(y-0.001),f=y-Math.floor(y);return (f>0.4&&f<0.6?'Jun ':f>0.2&&f<0.3?'Mar ':'End ')+(f>0.2&&f<0.6?Math.floor(y):yr)}
+// Pure: the earliest date of each kind across the chosen jurisdictions, and which one sets it.
+function earliest(sel){var out=[null,null,null],who=['','',''];J.forEach(function(j){if(!sel[j[0]])return;j[4].forEach(function(v,i){if(v!=null&&(out[i]==null||v<out[i])){out[i]=v;who[i]=j[1].split(':')[0]}})});return {d:out,who:who}}
+$('jur').innerHTML=J.map(function(j){return '<label for="j'+j[0]+'"><input type="checkbox" id="j'+j[0]+'" data-k="'+j[0]+'"'+(j[5]?' checked':'')+'><span><b>'+j[1]+'<span class="tag">'+j[3]+'</span></b><small>'+j[2]+'</small></span></label>'}).join('');
+function draw(){
+  var e=earliest(on),inv=e.d[0]!=null?e.d[0]-1:null;
+  var cells=[['Inventory done by',inv,'A year before the first plan is due',''],['First plan due',e.d[0],e.who[0],'var(--blue)'],['Critical systems by',e.d[1],e.who[1],'var(--amber)'],['Everything by',e.d[2],e.who[2],'var(--red)']];
+  $('clock').innerHTML=cells.map(function(c){return '<div><span>'+c[0]+'</span><b style="color:'+(c[3]||'var(--green)')+'">'+fmt(c[1])+'</b><small>'+(c[1]==null?'No date from your selection':(c[2]?'Set by '+c[2]:''))+'</small></div>'}).join('');
+  var any=J.some(function(j){return on[j[0]]}),onlyAE=any&&J.every(function(j){return !on[j[0]]||j[0]==='ae'});
+  $('say').innerHTML=!any?'Tick at least one jurisdiction.':onlyAE?'No single published date yet. That is not the same as <b>later</b>: approved plans are already required.':inv!=null&&inv<=nowY()?'That inventory date, <b>'+fmt(inv)+'</b>, has already passed. If your crypto inventory isn\u2019t finished, it is overdue for these clients.':inv!=null&&inv<=2028?'Your crypto inventory needs to be finished by <b>'+fmt(inv)+'</b>. If it isn\u2019t started, start it this quarter.':'Your earliest hard date is <b>'+fmt(e.d[1]||e.d[2])+'</b>. Work backwards from it, not from your home regulator.';
+}
+$('jur').addEventListener('change',function(e){var k=e.target.dataset.k;if(k){on[k]=e.target.checked;draw()}});
+draw();
+/* --- seven steps --- */
+var steps=[
+ ['Map your clock','Every regulator and major client jurisdiction you serve. Your deadline is the earliest one',0],
+ ['Work backwards','A plan due in 2027 means the crypto inventory is done in 2026',0],
+ ['Give every algorithm an end date','Allowed, restricted or prohibited, recorded in the inventory',1],
+ ['Score yourself every quarter','0 to 10, reported to the board',0],
+ ['Test the whole service, not the product','Including dependencies, update signing, backups and recovery',0],
+ ['Log every exception','With an owner, a reason and an interim control',1],
+ ['Put dates in supplier contracts','So your clock doesn\u2019t depend on your slowest vendor',0]
+],lab=['No','Partly','Yes'],state=steps.map(function(s){return s[2]});
+function drawS(){
+  $('items').innerHTML=steps.map(function(s,i){return '<li class="item"><div class="t">'+s[0]+'<small>'+s[1]+'</small></div><div class="seg" role="group" aria-label="'+s[0]+'">'+lab.map(function(l,v){return '<button type="button" id="s'+i+'v'+v+'" data-i="'+i+'" data-v="'+v+'" aria-pressed="'+(state[i]===v)+'">'+l+'</button>'}).join('')+'</div></li>'}).join('');
+  var sc=state.reduce(function(a,b){return a+b},0),col=sc<=5?'var(--red)':sc<=10?'var(--amber)':'var(--green)';
+  $('num').textContent=sc;$('arc').setAttribute('stroke',col);$('arc').setAttribute('stroke-dashoffset',314.16*(1-sc/14));
+  var t=sc<=5?['On your home clock','The roadmap follows your own regulator. A client\u2019s questionnaire could set a much earlier date.']:sc<=10?['Partly on the right clock','Some steps are in place. The usual gaps are the client map, board scoring and supplier dates.']:['On the earliest clock','You know whose date applies, work backwards from it, and your suppliers are bound to it.'];
+  $('stage').textContent=t[0];$('stage').style.color=col;$('stageTxt').textContent=t[1];
+  var g=state.indexOf(0);if(g<0)g=state.indexOf(1);
+  $('next').innerHTML=g<0?'<b>Next:</b> re-check the map whenever you win a client in a new jurisdiction.':'<b>Start here:</b> '+steps[g][0]+'.';
+}
+$('items').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var id=b.id;state[+b.dataset.i]=+b.dataset.v;drawS();var f=$(id);if(f)f.focus()});
+$('reset').addEventListener('click',function(){state=steps.map(function(){return 0});drawS()});
+drawS();
+</script>
+</body></html>
