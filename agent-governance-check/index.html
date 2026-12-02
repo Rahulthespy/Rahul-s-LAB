@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Governance Check</title>
+<meta name="description" content="Score the four governance controls for AI agents in your SOC: change control, scope and authority, accountability, auditability. By Rambhul Singh.">
+<meta property="og:title" content="Agent Governance Check">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+/* Layout: one narrow column of console-style cards. The four-check governance scorer is the hero; the black-box locator sits under it, then the open cost question. Dark-only to match the LinkedIn infographic. */
+:root{
+  --bg:#0b0d12; --panel:#141821; --panel2:#1b202b; --line:#262c39; --dot:#2a3140;
+  --txt:#eef1f6; --mut:#98a2b3; --soft:#d7dce5; --amber:#ffb547; --red:#ff5d6c; --green:#3ddc97; --blue:#6cb4ff;
+  --redbg:#3a1b20; --amberbg:#2a2213; --greenbg:#10201a;
+  --display:Rubik,"Segoe UI",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font:16px/1.5 var(--display);margin:0;
+  padding-block:32px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:18px}
+.kicker{font:600 13px var(--mono);color:var(--amber);letter-spacing:2px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,50px);font-weight:800;line-height:1.06;margin:8px 0 10px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--red)}
+.lede{color:var(--soft);max-width:62ch;margin:0}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:22px 24px;min-width:0}
+.hd{font:700 12px var(--mono);letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;margin:0 0 14px}
+h2{font-size:22px;margin:0 0 6px;text-wrap:balance}
+.muted{color:var(--mut);font-size:14px;margin:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+/* simulator */
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px 24px;margin-top:18px}
+.ctl label{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:15px}
+.ctl output{font:700 16px var(--mono);color:var(--amber);font-variant-numeric:tabular-nums}
+.ctl input[type=range]{width:100%;accent-color:var(--amber);margin:8px 0 0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.tools span{font-size:13px;color:var(--mut)}
+.ghost{background:var(--panel2);border:1.5px solid var(--line);color:var(--txt);font:500 14px var(--display);padding:7px 12px;border-radius:999px;cursor:pointer}
+.sim{margin-top:18px;display:grid;grid-template-columns:minmax(0,280px) 1fr;gap:22px;align-items:center;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:18px}
+@media (max-width:620px){.sim{grid-template-columns:1fr}}
+.dots{display:grid;grid-template-columns:repeat(20,1fr);gap:4px}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--dot)}
+.dots i.on{background:var(--red)}
+.cap{font-size:13px;color:var(--mut);margin:8px 0 0}
+.cap b{color:var(--red)}
+.split{display:flex;height:30px;border-radius:8px;overflow:hidden;background:var(--dot)}
+.split b{display:block;height:100%;background:var(--red)}
+.legend{display:flex;justify-content:space-between;gap:10px;font:600 13px var(--mono);margin-top:6px}
+.legend .a{color:var(--red)}.legend .b{color:var(--mut);text-align:right}
+.say{margin:14px 0 0;font-size:18px;font-weight:600;line-height:1.35}
+.say b{color:var(--red)}
+.say2{margin:6px 0 0;color:var(--soft);font-size:15px}
+/* checklist */
+.items{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:12px}
+.item{display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center;padding:14px 16px;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px}
+.item .t{font-weight:600;line-height:1.35;min-width:0}
+.item .t small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:3px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{background:transparent;border:0;color:var(--mut);font:600 13px var(--mono);padding:8px 11px;cursor:pointer;white-space:nowrap}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed="true"][data-v="0"]{background:var(--redbg);color:var(--red)}
+.seg button[aria-pressed="true"][data-v="1"]{background:var(--amberbg);color:var(--amber)}
+.seg button[aria-pressed="true"][data-v="2"]{background:var(--greenbg);color:var(--green)}
+@media (max-width:560px){.item{grid-template-columns:1fr}.seg{justify-self:start}}
+.result{margin-top:18px;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;border-radius:12px;padding:18px;border:1.5px solid var(--line);background:var(--panel2)}
+@media (max-width:560px){.result{grid-template-columns:1fr}}
+.meter{width:132px;height:132px}
+.result b.stage{display:block;font-size:22px;line-height:1.2}
+.result p{margin:6px 0 0;color:var(--soft)}
+.next{margin-top:10px;font-size:15px;color:var(--soft)}
+.next b{color:var(--amber)}
+/* evidence */
+.ev{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px 22px}
+.ev .n{font-size:40px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.ev p{margin:6px 0 0;font-size:15px;color:var(--soft)}
+.ev small{display:block;font-size:13px;color:var(--mut);margin-top:6px}
+.ev a,.src a{color:var(--blue);word-break:break-word}
+.src{font-size:13px;color:var(--mut);margin:16px 0 0}
+.qs{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.qs li{display:flex;gap:12px;font-size:18px;font-weight:600;line-height:1.35}
+.qs i{font-style:normal;flex:none;width:30px;height:30px;border-radius:8px;background:var(--amberbg);color:var(--amber);font:700 15px var(--mono);display:grid;place-items:center}
+.close{border-left:6px solid var(--amber);padding:6px 0 6px 18px;font-size:clamp(22px,4vw,30px);font-weight:800;line-height:1.25;text-wrap:balance}
+.close span{color:var(--red)}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);padding-top:12px}
+footer b{color:var(--txt)}
+@media (prefers-reduced-motion:no-preference){.split b,#arc{transition:all .25s}}
+
+/* builder picker + black-box locator */
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pick button{background:var(--panel2);border:1.5px solid var(--line);color:var(--soft);font:500 14px var(--display);padding:8px 14px;border-radius:999px;cursor:pointer}
+.pick button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber);background:var(--amberbg)}
+.loc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.loc div{border:1.5px dashed var(--line);border-radius:10px;padding:12px 8px;text-align:center;font:600 12px var(--mono);color:var(--mut);letter-spacing:.5px;text-transform:uppercase;min-width:0}
+.loc u{display:block;text-decoration:none;width:34px;height:34px;margin:0 auto 8px;border-radius:6px;border:1.5px dashed var(--line)}
+.loc div.on{border-style:solid;border-color:var(--red);color:var(--txt)}
+.loc div.on u{background:#000;border:1.5px solid var(--red)}
+.loc div.ok{border-style:solid;border-color:var(--green);color:var(--txt)}
+.loc div.ok u{background:var(--greenbg);border:1.5px solid var(--green)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.two .q{font-size:20px;font-weight:700;line-height:1.3;margin:0}
+.two .lab{font:700 12px var(--mono);letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;margin:0 0 6px}
+.big{font-size:20px;font-weight:700;line-height:1.35;margin:0}
+</style>
+</head><body>
+<div class="wrap">
+<header>
+  <div class="kicker">// AI SOC: who builds, who governs</div>
+  <h1>Whoever builds the agents <em>owns part of the controls.</em></h1>
+  <p class="lede">"MDR operates for you. Forward-deployed engineering builds with you." That framing is from Filip Stojkovski of SecOps Unpacked. Building comes with governance homework. Score the four checks for the agents running in your SOC.</p>
+</header>
+
+<section class="card" aria-labelledby="askh">
+  <div class="hd" id="askh">How the ask changed</div>
+  <div class="two">
+    <div><p class="lab">Before</p><p class="q">"Watch my alerts."</p></div>
+    <div><p class="lab" style="color:var(--amber)">Now</p><p class="q">"Help us build, tune and govern the agents and guardrails as we change."</p></div>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="chk">
+  <div class="hd">Agent governance check</div>
+  <h2 id="chk">Is the governance homework done?</h2>
+  <p class="muted">The answers below are an example. Set each one for your own agents.</p>
+  <p class="muted" style="margin-top:14px;color:var(--soft);font-weight:600">Who builds and tunes your agents?</p>
+  <div class="pick" id="pick" role="group" aria-label="Who builds and tunes your agents">
+    <button type="button" id="b0" data-b="0" aria-pressed="false">The vendor</button>
+    <button type="button" id="b1" data-b="1" aria-pressed="true">A services team or MSSP</button>
+    <button type="button" id="b2" data-b="2" aria-pressed="false">Our own team</button>
+  </div>
+  <ul class="items" id="items"></ul>
+  <div class="tools"><button class="ghost" type="button" id="reset">Reset to No</button></div>
+  <div class="result" aria-live="polite">
+    <svg class="meter" viewBox="0 0 120 120" role="img" aria-labelledby="mt"><title id="mt">Score</title>
+      <circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="12"/>
+      <circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="var(--red)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" transform="rotate(-90 60 60)"/>
+      <text id="num" x="60" y="62" text-anchor="middle" dominant-baseline="middle" fill="var(--txt)" font-family="Rubik,sans-serif" font-weight="800" font-size="30">0</text>
+      <text x="60" y="86" text-anchor="middle" fill="var(--mut)" font-family="JetBrains Mono,monospace" font-size="10">OUT OF 8</text>
+    </svg>
+    <div><b class="stage" id="stage"></b><p id="stageTxt"></p><div class="next" id="next"></div></div>
+  </div>
+  <div class="loc" id="loc" aria-hidden="true"><div><u></u>Vendor</div><div><u></u>Services team</div><div><u></u>Your team</div></div>
+</section>
+
+<section class="card" aria-labelledby="costh">
+  <div class="hd" id="costh" style="color:var(--amber)">The open question: cost</div>
+  <p class="big">Will buyers fund both an MDR team and an engineering bench, or will MSSPs end up absorbing both?</p>
+</section>
+
+<div class="close">Skip the homework and you haven't removed the black box. <span>You've moved it.</span></div>
+<footer><span><b>Rambhul Singh</b></span><span>Companion to the LinkedIn post</span></footer>
+</div>
+
+<script>
+var $=function(id){return document.getElementById(id)};
+var steps=[
+ ['Change Control','Version, test and approve changes to prompts, tools, workflows and permissions, with rollback',1],
+ ['Scope & Authority','What each agent can access, decide and execute, with least privilege, client isolation and human approval boundaries',1],
+ ['Accountability','Who owns each control, who approves changes and who escalates incidents, client or provider',0],
+ ['Auditability','Traceable agent identities, decision records, tool execution logs and human approval history',0]
+],labels=['No','Partly','Yes'],state=steps.map(function(s){return s[2]}),builder=1,
+who=['the vendor','the services team','your own team'];
+// Pure scoring: returns [score, band] where band 0 = black box, 1 = partly visible, 2 = governed.
+function score(st){var sc=st.reduce(function(a,b){return a+b},0);return [sc,sc<=3?0:sc<=6?1:2]}
+function draw(){
+  $('items').innerHTML=steps.map(function(s,i){
+    return '<li class="item"><div class="t">'+s[0]+'<small>'+s[1]+'</small></div><div class="seg" role="group" aria-label="'+s[0]+'">'+
+      labels.map(function(l,v){return '<button type="button" id="s'+i+'v'+v+'" data-i="'+i+'" data-v="'+v+'" aria-pressed="'+(state[i]===v)+'">'+l+'</button>'}).join('')+'</div></li>'}).join('');
+  [0,1,2].forEach(function(b){$('b'+b).setAttribute('aria-pressed',builder===b)});
+  var r=score(state),sc=r[0],band=r[1],col=['var(--red)','var(--amber)','var(--green)'][band];
+  $('num').textContent=sc;$('arc').setAttribute('stroke',col);$('arc').setAttribute('stroke-dashoffset',314.16*(1-sc/8));
+  var st=band===0?['Black box','The agents run inside your controls, but nobody can show how they change or what they may do. The black box sits with '+who[builder]+'.']:
+         band===1?['Partly visible','Some of the homework is done. The gaps still sit with '+who[builder]+', and an auditor will find them.']:
+                  ['Governed','Changes are controlled, scope is recorded, someone signs off and the logs tell agent from human. No black box.'];
+  $('stage').textContent=st[0];$('stage').style.color=col;$('stageTxt').textContent=st[1];
+  var gap=state.indexOf(0);if(gap<0)gap=state.indexOf(1);
+  $('next').innerHTML=gap<0?'<b>Next:</b> re-check whenever an agent, prompt or tool changes.':'<b>Start here:</b> '+steps[gap][0]+'. '+steps[gap][1]+'.';
+  [].forEach.call($('loc').children,function(d,i){d.className=i===builder?(band===2?'ok':'on'):''});
+}
+$('items').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var id=b.id;state[+b.dataset.i]=+b.dataset.v;draw();var f=$(id);if(f)f.focus()});
+$('pick').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;builder=+b.dataset.b;draw()});
+$('reset').addEventListener('click',function(){state=steps.map(function(){return 0});draw()});
+draw();
+</script>
+</body></html>
