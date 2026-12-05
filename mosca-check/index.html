@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mosca Check</title>
+<meta name="description" content="Check whether your data is already exposed to a future break, and whether a security rumour is worth briefing. By Rambhul Singh.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+/* Layout: one narrow column of console-style cards. The concentration simulator is the hero; the week-one self-check, evidence and questions follow. Dark-only to match the LinkedIn infographic. */
+:root{
+  --bg:#0b0d12; --panel:#141821; --panel2:#1b202b; --line:#262c39; --dot:#2a3140;
+  --txt:#eef1f6; --mut:#98a2b3; --soft:#d7dce5; --amber:#ffb547; --red:#ff5d6c; --green:#3ddc97; --blue:#6cb4ff;
+  --redbg:#3a1b20; --amberbg:#2a2213; --greenbg:#10201a;
+  --display:Rubik,"Segoe UI",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font:16px/1.5 var(--display);margin:0;
+  padding-block:32px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:18px}
+.kicker{font:600 13px var(--mono);color:var(--amber);letter-spacing:2px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,50px);font-weight:800;line-height:1.06;margin:8px 0 10px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--red)}
+.lede{color:var(--soft);max-width:62ch;margin:0}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:22px 24px;min-width:0}
+.hd{font:700 12px var(--mono);letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;margin:0 0 14px}
+h2{font-size:22px;margin:0 0 6px;text-wrap:balance}
+.muted{color:var(--mut);font-size:14px;margin:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+/* simulator */
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px 24px;margin-top:18px}
+.ctl label{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:15px}
+.ctl output{font:700 16px var(--mono);color:var(--amber);font-variant-numeric:tabular-nums}
+.ctl input[type=range]{width:100%;accent-color:var(--amber);margin:8px 0 0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.tools span{font-size:13px;color:var(--mut)}
+.ghost{background:var(--panel2);border:1.5px solid var(--line);color:var(--txt);font:500 14px var(--display);padding:7px 12px;border-radius:999px;cursor:pointer}
+.sim{margin-top:18px;display:grid;grid-template-columns:minmax(0,280px) 1fr;gap:22px;align-items:center;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:18px}
+@media (max-width:620px){.sim{grid-template-columns:1fr}}
+.dots{display:grid;grid-template-columns:repeat(20,1fr);gap:4px}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--dot)}
+.dots i.on{background:var(--red)}
+.cap{font-size:13px;color:var(--mut);margin:8px 0 0}
+.cap b{color:var(--red)}
+.split{display:flex;height:30px;border-radius:8px;overflow:hidden;background:var(--dot)}
+.split b{display:block;height:100%;background:var(--red)}
+.legend{display:flex;justify-content:space-between;gap:10px;font:600 13px var(--mono);margin-top:6px}
+.legend .a{color:var(--red)}.legend .b{color:var(--mut);text-align:right}
+.say{margin:14px 0 0;font-size:18px;font-weight:600;line-height:1.35}
+.say b{color:var(--red)}
+.say2{margin:6px 0 0;color:var(--soft);font-size:15px}
+/* checklist */
+.items{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:12px}
+.item{display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center;padding:14px 16px;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px}
+.item .t{font-weight:600;line-height:1.35;min-width:0}
+.item .t small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:3px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{background:transparent;border:0;color:var(--mut);font:600 13px var(--mono);padding:8px 11px;cursor:pointer;white-space:nowrap}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed="true"][data-v="0"]{background:var(--redbg);color:var(--red)}
+.seg button[aria-pressed="true"][data-v="1"]{background:var(--amberbg);color:var(--amber)}
+.seg button[aria-pressed="true"][data-v="2"]{background:var(--greenbg);color:var(--green)}
+@media (max-width:560px){.item{grid-template-columns:1fr}.seg{justify-self:start}}
+.result{margin-top:18px;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;border-radius:12px;padding:18px;border:1.5px solid var(--line);background:var(--panel2)}
+@media (max-width:560px){.result{grid-template-columns:1fr}}
+.meter{width:132px;height:132px}
+.result b.stage{display:block;font-size:22px;line-height:1.2}
+.result p{margin:6px 0 0;color:var(--soft)}
+.next{margin-top:10px;font-size:15px;color:var(--soft)}
+.next b{color:var(--amber)}
+/* evidence */
+.ev{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px 22px}
+.ev .n{font-size:40px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.ev p{margin:6px 0 0;font-size:15px;color:var(--soft)}
+.ev small{display:block;font-size:13px;color:var(--mut);margin-top:6px}
+.ev a,.src a{color:var(--blue);word-break:break-word}
+.src{font-size:13px;color:var(--mut);margin:16px 0 0}
+.qs{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.qs li{display:flex;gap:12px;font-size:18px;font-weight:600;line-height:1.35}
+.qs i{font-style:normal;flex:none;width:30px;height:30px;border-radius:8px;background:var(--amberbg);color:var(--amber);font:700 15px var(--mono);display:grid;place-items:center}
+.close{border-left:6px solid var(--amber);padding:6px 0 6px 18px;font-size:clamp(22px,4vw,30px);font-weight:800;line-height:1.25;text-wrap:balance}
+.close span{color:var(--red)}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);padding-top:12px}
+footer b{color:var(--txt)}
+@media (prefers-reduced-motion:no-preference){.split b,#arc{transition:all .25s}}
+
+.mo{margin-top:18px;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:18px}
+.lane{position:relative;height:30px;border-radius:8px;background:var(--bg);margin-top:8px;overflow:hidden}
+.lane i{position:absolute;top:0;bottom:0;border-radius:8px}
+.lab{display:flex;justify-content:space-between;font:600 13px var(--mono);color:var(--mut);margin-top:12px}
+.ruler{position:relative;height:18px;font:600 11px var(--mono);color:var(--mut);margin-top:6px}
+.ruler span{position:absolute;transform:translateX(-50%)}
+.verdict{margin:16px 0 0;font-size:19px;font-weight:700;line-height:1.35}
+.vt{margin:6px 0 0;color:var(--soft);font-size:15px}
+</style>
+</head><body>
+<div class="wrap">
+<header>
+  <div class="kicker">// Quantum: a rumour, and the real lesson</div>
+  <h1>No paper. No author. <em>No proof.</em></h1>
+  <p class="lede">A rumour that "P = BQP has been proven" ran through security feeds and was denied. The preparation it should prompt is the same with or without it. Check whether your data is already exposed with the Mosca test.</p>
+</header>
+
+<section class="card" aria-labelledby="mh">
+  <div class="hd">The Mosca test</div>
+  <h2 id="mh">Is your data already exposed?</h2>
+  <p class="muted">Michele Mosca's rule of thumb: if the years your data must stay secret, plus the years your migration takes, exceed the years until encryption can be broken, that data is exposed today. The values below are an example. Set your own.</p>
+  <div class="ctl">
+    <div><label for="x">Years the data must stay secret <output id="xo" for="x"></output></label><input id="x" type="range" min="1" max="30" value="10"></div>
+    <div><label for="y">Years your migration will take <output id="yo" for="y"></output></label><input id="y" type="range" min="1" max="15" value="5"></div>
+    <div><label for="z">Your assumption: years until a break <output id="zo" for="z"></output></label><input id="z" type="range" min="1" max="30" value="12"></div>
+  </div>
+  <div class="mo" aria-live="polite">
+    <div class="lab"><span>Secret life + migration</span><span id="sum"></span></div>
+    <div class="lane"><i id="bx" style="left:0;background:var(--blue)"></i><i id="by" style="background:var(--amber)"></i></div>
+    <div class="lab"><span>Until a break (your assumption)</span><span id="zz"></span></div>
+    <div class="lane"><i id="bz" style="left:0;background:var(--green)"></i></div>
+    <div class="ruler" id="ruler"></div>
+    <p class="verdict" id="verdict"></p>
+    <p class="vt" id="vt"></p>
+  </div>
+  <p class="src">Nobody knows the years until a break, which is why it is your assumption, not a forecast. A real break could come from a large quantum computer or from a new classical algorithm.</p>
+</section>
+
+<section class="card" aria-labelledby="rh">
+  <div class="hd">Rumour check</div>
+  <h2 id="rh">Before a claim reaches your board</h2>
+  <p class="muted">Tick what you can confirm about any dramatic security claim.</p>
+  <ul class="items" id="items"></ul>
+  <div class="result" aria-live="polite" style="grid-template-columns:1fr"><div><b class="stage" id="stage"></b><p id="stageTxt"></p></div></div>
+</section>
+
+<section class="card" aria-labelledby="qh">
+  <div class="hd" id="qh">Three better questions</div>
+  <ul class="qs">
+    <li><i>1</i><span>Do we check a claim's source before it reaches the board?</span></li>
+    <li><i>2</i><span>Which data must stay secret for years, and where is RSA or ECC protecting it?</span></li>
+    <li><i>3</i><span>How long would it take us to move that data to post-quantum standards?</span></li>
+  </ul>
+</section>
+
+<div class="close">Rumours move at the speed of a repost. <span>Migrations move at the speed of a plan.</span></div>
+<footer><span><b>Rambhul Singh</b></span><span>Companion to the LinkedIn post</span></footer>
+</div>
+
+<script>
+var $=function(id){return document.getElementById(id)};
+var MAX=45;
+// Pure: Mosca's inequality. Exposed when secret life plus migration time exceeds time to a break.
+function mosca(x,y,z){return {sum:x+y,gap:x+y-z,exposed:x+y>z}}
+function m(){
+  var x=+$('x').value,y=+$('y').value,z=+$('z').value,r=mosca(x,y,z);
+  $('xo').textContent=x+' yrs';$('yo').textContent=y+' yrs';$('zo').textContent=z+' yrs';
+  $('sum').textContent=r.sum+' yrs';$('zz').textContent=z+' yrs';
+  $('bx').style.width=(x/MAX*100)+'%';$('by').style.left=(x/MAX*100)+'%';$('by').style.width=(y/MAX*100)+'%';$('bz').style.width=(z/MAX*100)+'%';
+  $('ruler').innerHTML=[0,10,20,30,40].map(function(v){return '<span style="left:'+(v/MAX*100)+'%">'+v+'</span>'}).join('');
+  $('verdict').innerHTML=r.exposed?'<span style="color:var(--red)">Exposed by '+r.gap+(r.gap===1?' year':' years')+'.</span> Data encrypted today would still need to be secret after a break.':'<span style="color:var(--green)">Not exposed, with '+(-r.gap)+(r.gap===-1?' year':' years')+' to spare.</span>';
+  $('vt').textContent=r.exposed?'Start with this data: shorten the migration, or protect it with post-quantum or hybrid encryption now.':'Keep the margin: if your assumption about a break shortens, re-run this.';
+}
+['x','y','z'].forEach(function(id){$(id).addEventListener('input',m)});m();
+var steps=[
+ ['There is a paper or preprint','Something others can read and check',0],
+ ['There is a named author','A person or team who stands behind it',0],
+ ['Independent experts have reviewed it','Not the claimant, not their sources',0],
+ ['A standards body or national agency has responded','NIST, NCSC or your national cyber authority',0]
+],lab=['No','Partly','Yes'],state=steps.map(function(s){return s[2]});
+function draw(){
+  $('items').innerHTML=steps.map(function(s,i){return '<li class="item"><div class="t">'+s[0]+'<small>'+s[1]+'</small></div><div class="seg" role="group" aria-label="'+s[0]+'">'+lab.map(function(l,v){return '<button type="button" id="s'+i+'v'+v+'" data-i="'+i+'" data-v="'+v+'" aria-pressed="'+(state[i]===v)+'">'+l+'</button>'}).join('')+'</div></li>'}).join('');
+  var sc=state.reduce(function(a,b){return a+b},0),col=sc<=2?'var(--red)':sc<=5?'var(--amber)':'var(--green)';
+  var t=sc<=2?['Rumour','Don\u2019t share it or brief on it. Note it and wait for evidence.']:sc<=5?['Unconfirmed','Brief it as unconfirmed, with what would confirm it.']:['Credible','Brief the board, and check whether your plan already covers it.'];
+  $('stage').textContent=t[0];$('stage').style.color=col;$('stageTxt').textContent=t[1];
+}
+$('items').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var id=b.id;state[+b.dataset.i]=+b.dataset.v;draw();var f=$(id);if(f)f.focus()});
+draw();
+</script>
+</body></html>
