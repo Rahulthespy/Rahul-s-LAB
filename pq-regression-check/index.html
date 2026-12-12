@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PQ Regression Check</title>
+<meta name="description" content="Could an AI coding agent or a template quietly switch off your post-quantum key exchange? Try the downgrade simulator and score your seven controls. By Rambhul Singh.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{--ink:#1d2340;--mut:#5b6283;--violet:#6c4bff;--pink:#ff5c8a;--mint:#16b88a;--amber:#e8790a;--sky:#2f8cff;
+--card:rgba(255,255,255,.78);--line:#e6e1fb;--bg:#f4f1ff;--chip:#efeaff;--display:Outfit,"Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#eef0ff;--mut:#a8aed0;--card:rgba(30,30,56,.82);--line:#33335a;--bg:#14142a;--chip:#2a2650;color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#eef0ff;--mut:#a8aed0;--card:rgba(30,30,56,.82);--line:#33335a;--bg:#14142a;--chip:#2a2650;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:17px/1.5 var(--display);background:
+radial-gradient(500px 400px at 0 0,rgba(255,92,138,.18),transparent 70%),
+radial-gradient(560px 460px at 100% 20%,rgba(47,140,255,.16),transparent 70%),
+radial-gradient(600px 500px at 0 80%,rgba(22,184,138,.14),transparent 70%),var(--bg);
+padding:28px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px));min-height:100vh}
+.wrap{max-width:820px;margin:0 auto;display:grid;gap:18px}
+.kicker{font:700 13px var(--mono);letter-spacing:2px;text-transform:uppercase;color:var(--violet)}
+h1{font-weight:900;font-size:clamp(32px,7vw,54px);line-height:1.02;margin:4px 0 6px;letter-spacing:-1px}
+h1 .on{color:var(--mint)} h1 .off{color:var(--pink)}
+.lede{color:var(--mut);margin:0;font-size:18px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:26px;padding:20px 22px;box-shadow:0 14px 34px rgba(60,50,140,.10)}
+h2{font-size:24px;margin:0 0 4px;font-weight:800}
+.hint{color:var(--mut);margin:0 0 14px;font-size:15.5px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;border:1.5px solid var(--line);cursor:pointer;background:transparent;color:inherit;font:inherit;text-align:left;width:100%}
+.opt:hover{border-color:var(--violet)}
+.opt input{margin-top:5px;accent-color:var(--violet);width:18px;height:18px;flex:0 0 auto}
+.opt b{display:block}
+.opt small{color:var(--mut);font-size:14.5px}
+.mono{font-family:var(--mono);font-size:.88em;background:var(--chip);color:var(--violet);padding:1px 6px;border-radius:6px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+@media (max-width:620px){.split{grid-template-columns:1fr}}
+.box{border-radius:18px;padding:14px;border:1.5px dashed var(--line)}
+.box h3{margin:0 0 8px;font-size:14px;font:700 13px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
+pre{margin:0;font:500 14px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word}
+.res{font-weight:800;font-size:19px}
+.ok{color:var(--mint)} .bad{color:var(--pink)} .warn{color:var(--amber)}
+.verdict{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--chip);font-size:16px}
+.q{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.q .e{font-size:24px;line-height:1.1}
+.q p{margin:0}
+.q p small{color:var(--mut);display:block;font-size:14.5px}
+.seg{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.seg button{font:600 14px var(--display);border:1.5px solid var(--line);background:transparent;color:inherit;padding:6px 12px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"].y{background:var(--mint);border-color:var(--mint);color:#fff}
+.seg button[aria-pressed="true"].p{background:#f5b041;border-color:#f5b041;color:#1d2340}
+.seg button[aria-pressed="true"].n{background:var(--pink);border-color:var(--pink);color:#fff}
+.score{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.big{font:900 56px/1 var(--display)}
+.bar{flex:1;min-width:200px;height:14px;border-radius:999px;background:var(--chip);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6c4bff,#ff5c8a);transition:width .3s}
+ul.src{margin:0;padding-left:20px;color:var(--mut);font-size:15px}
+ul.src a{color:var(--violet)}
+.foot{text-align:center;color:var(--mut);font-size:14px}
+.foot b{color:var(--ink)}
+</style></head><body>
+<main class="wrap">
+  <header>
+    <div class="kicker">AI coding agents × post-quantum</div>
+    <h1>Post-quantum: <span class="on">ON</span> by default. <span class="off">OFF</span> by one commit.</h1>
+    <p class="lede">Your services may already negotiate hybrid post-quantum key exchange without anyone choosing it. That makes it easy to lose without anyone noticing. Try the simulator, then score your controls.</p>
+  </header>
+
+  <section class="card" aria-labelledby="sim">
+    <h2 id="sim">1. Configured vs negotiated</h2>
+    <p class="hint">Pick what the "hardened" config does. See what the file says next to what the handshake actually gets.</p>
+    <div class="opts" role="radiogroup">
+      <label class="opt"><input type="radio" name="cfg" value="default" checked><span><b>Leave runtime defaults alone</b><small>No group list set. Modern runtimes offer <span class="mono">X25519MLKEM768</span> first.</small></span></label>
+      <label class="opt"><input type="radio" name="cfg" value="short"><span><b>Agent writes a "tight" curve list</b><small><span class="mono">X25519:P-256</span>, which looks strict and passes review.</small></span></label>
+      <label class="opt"><input type="radio" name="cfg" value="hybrid"><span><b>Explicit list that keeps the hybrid group</b><small><span class="mono">X25519MLKEM768:X25519:P-256</span></small></span></label>
+      <label class="opt"><input type="radio" name="cfg" value="template"><span><b>Load balancer deployed from an old template</b><small>The CLI or template default is a 2016-era classical policy, and nobody set one.</small></span></label>
+    </div>
+    <div class="split">
+      <div class="box"><h3>What the file / diff shows</h3><pre id="file"></pre></div>
+      <div class="box"><h3>What the handshake negotiates</h3><pre id="hs"></pre><div class="res" id="res"></div></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+  </section>
+
+  <section class="card" aria-labelledby="chk">
+    <h2 id="chk">2. Would you catch it? Seven controls</h2>
+    <p class="hint">Answer for your environment today. Your answers stay in this page and are not sent anywhere.</p>
+    <div id="qs"></div>
+  </section>
+
+  <section class="card" aria-live="polite">
+    <div class="score"><div class="big" id="pts">0/14</div><div class="bar"><i id="bar"></i></div></div>
+    <div class="verdict" id="band">Answer the seven questions to see your result.</div>
+  </section>
+
+  <section class="card">
+    <h2>Three better questions for your next review</h2>
+    <ul class="src" style="color:inherit">
+      <li>What percentage of our external handshakes were post-quantum last week, and who would notice if it dropped?</li>
+      <li>Which shared templates or modules set a TLS policy, and what do they default to?</li>
+      <li>Do our coding agents know how long our data must stay secret?</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Evidence</h2>
+    <ul class="src">
+      <li>Agent test figures (17 of 56, 12 of 20, 43 of 64, 18 of 20; 95% of about 10,000 cloud TLS policies classical-only) are vendor research by OX Security, as reported by <a href="https://www.csoonline.com/article/4259112/ai-coding-agents-undo-post-quantum-protections-while-trying-to-improve-security.html" target="_blank" rel="noopener">CSO Online</a> on 10 Dec 2026. One coding agent, one run per task and model.</li>
+      <li>Load balancer defaults (console vs CLI / CloudFormation / CDK): <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html" target="_blank" rel="noopener">AWS documentation</a>.</li>
+      <li>UAE financial-sector initiative (inventory and risk first; planning, implementation and verification): <a href="https://www.wam.ae/en/article/c3p58mt-cbuae-uae-cyber-security-council-strengthen" target="_blank" rel="noopener">WAM</a>.</li>
+      <li>SSH post-quantum defaults and warnings: <a href="https://www.openssh.org/pq.html" target="_blank" rel="noopener">OpenSSH</a>.</li>
+    </ul>
+  </section>
+  <p class="foot">Made by <b>Rambhul Singh</b> · Configured is not the same as negotiated.</p>
+</main>
+<script>
+const S={
+ default:{file:'# no groups / curves set\n# (runtime default applies)',hs:'client offers: X25519MLKEM768, X25519\nserver picks:  X25519MLKEM768',res:['Hybrid post-quantum ✓','ok'],v:'Safe, but only by accident. Nothing in the file says post-quantum, so nothing stops the next change from removing it.'},
+ short:{file:'+ ecdhCurve: "X25519:P-256"\n  minVersion: "TLSv1.3"',hs:'client offers: X25519MLKEM768, X25519\nserver picks:  X25519',res:['Classical only ✗','bad'],v:'HTTPS still works and the diff looks like hardening. No line was deleted, so review is unlikely to catch it. This is the pattern in the vendor test: 17 of 56 runs.'},
+ hybrid:{file:'+ ecdhCurve: "X25519MLKEM768:X25519:P-256"\n  minVersion: "TLSv1.3"',hs:'client offers: X25519MLKEM768, X25519\nserver picks:  X25519MLKEM768',res:['Hybrid post-quantum ✓','ok'],v:'Now the intent is written down. A pipeline gate can check for it, and a reviewer can see it.'},
+ template:{file:'# listener created by CLI / template\n# SslPolicy not set',hs:'policy: ELBSecurityPolicy-2016-08\nserver picks:  classical ECDHE',res:['Classical only ✗','bad'],v:'One old default in a shared module repeats across every service built from it. The console would have given a post-quantum policy; the template did not.'}
+};
+function sim(){const k=document.querySelector('input[name=cfg]:checked').value,s=S[k];
+ file.textContent=s.file;hs.textContent=s.hs;res.textContent=s.res[0];res.className='res '+s.res[1];verdict.textContent=s.v}
+document.querySelectorAll('input[name=cfg]').forEach(r=>r.addEventListener('change',sim));sim();
+
+const Q=[
+ ['📜','Do your AI coding agents have a standing rule to keep the hybrid post-quantum group and never shorten runtime defaults?','For example in the repo instructions file every agent reads.'],
+ ['⏳','Do prompts or tickets state how long the data must stay secret?','In the vendor test, this one line moved new code from mostly classical to 18 of 20 post-quantum.'],
+ ['🚦','Does a pipeline gate fail the build if a TLS or SSH config drops the post-quantum option?','A check on config and IaC, not just a code scan.'],
+ ['🤝','Do you test a real handshake in staging and after each release?','Check what was negotiated, not what the file says.'],
+ ['🧩','Have you checked the TLS policy that your shared infrastructure templates and modules set?','Including what applies when the policy is left unset.'],
+ ['🧾','Are load balancer connection logs and SSH logs turned on and collected?','Connection logs record the key exchange used; newer OpenSSH warns on non post-quantum key agreement.'],
+ ['📈','Does the SOC track % of handshakes that are post-quantum, with an alert when it drops?','One number, trended, with an owner.']];
+const ans=Array(Q.length).fill(null);
+const qs=document.getElementById('qs');
+Q.forEach((q,i)=>{const d=document.createElement('div');d.className='q';
+ d.innerHTML=`<div class="e" aria-hidden="true">${q[0]}</div><div><p>${q[1]}<small>${q[2]}</small></p><div class="seg" role="group" aria-label="Answer ${i+1}">
+ <button class="y" data-v="2" aria-pressed="false">Yes</button><button class="p" data-v="1" aria-pressed="false">Partly</button><button class="n" data-v="0" aria-pressed="false">No</button></div></div>`;
+ d.querySelectorAll('button').forEach(b=>b.onclick=()=>{ans[i]=+b.dataset.v;d.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));score()});
+ qs.appendChild(d)});
+function score(){const t=ans.reduce((a,b)=>a+(b||0),0),n=ans.filter(a=>a!==null).length;
+ pts.textContent=t+'/14';bar.style.width=(t/14*100)+'%';
+ const miss=Q.filter((q,i)=>ans[i]===0).map(q=>q[0]).join(' ');
+ let m;
+ if(n<Q.length)m=`${n} of 7 answered.`;
+ else if(t>=12)m='Strong. A silent downgrade would most likely be caught. Keep the metric trended and the agent rule current.';
+ else if(t>=7)m='Partial. You would probably catch it, but late, possibly after release. Close the gaps marked No first.';
+ else m='Exposed. A post-quantum downgrade could ship and stay unnoticed. Start with the pipeline gate and the SOC metric.';
+ if(n===Q.length&&miss)m+=' Gaps: '+miss;
+ band.textContent=m}
+</script>
+</body></html>
