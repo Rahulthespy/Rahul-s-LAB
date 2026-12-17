@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kill Switch Check</title>
+<meta name="description" content="Agentic attackers can reach admin in under three hours. Race your containment time against them and check who holds the kill switch. By Rambhul Singh.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{--ink:#1d2340;--mut:#5b6283;--violet:#6c4bff;--pink:#ff5c8a;--mint:#16b88a;--amber:#e8790a;--sky:#2f8cff;
+--card:rgba(255,255,255,.78);--line:#e6e1fb;--bg:#f4f1ff;--chip:#efeaff;--display:Outfit,"Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#eef0ff;--mut:#a8aed0;--card:rgba(30,30,56,.82);--line:#33335a;--bg:#14142a;--chip:#2a2650;color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#eef0ff;--mut:#a8aed0;--card:rgba(30,30,56,.82);--line:#33335a;--bg:#14142a;--chip:#2a2650;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:17px/1.5 var(--display);background:
+radial-gradient(500px 400px at 0 0,rgba(255,92,138,.18),transparent 70%),
+radial-gradient(560px 460px at 100% 20%,rgba(47,140,255,.16),transparent 70%),
+radial-gradient(600px 500px at 0 80%,rgba(22,184,138,.14),transparent 70%),var(--bg);
+padding:28px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px));min-height:100vh}
+.wrap{max-width:820px;margin:0 auto;display:grid;gap:18px}
+.kicker{font:700 13px var(--mono);letter-spacing:2px;text-transform:uppercase;color:var(--violet)}
+h1{font-weight:900;font-size:clamp(32px,7vw,54px);line-height:1.02;margin:4px 0 6px;letter-spacing:-1px}
+h1 .on{color:var(--mint)} h1 .off{color:var(--pink)}
+.lede{color:var(--mut);margin:0;font-size:18px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:26px;padding:20px 22px;box-shadow:0 14px 34px rgba(60,50,140,.10)}
+h2{font-size:24px;margin:0 0 4px;font-weight:800}
+.hint{color:var(--mut);margin:0 0 14px;font-size:15.5px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;border:1.5px solid var(--line);cursor:pointer;background:transparent;color:inherit;font:inherit;text-align:left;width:100%}
+.opt:hover{border-color:var(--violet)}
+.opt input{margin-top:5px;accent-color:var(--violet);width:18px;height:18px;flex:0 0 auto}
+.opt b{display:block}
+.opt small{color:var(--mut);font-size:14.5px}
+.mono{font-family:var(--mono);font-size:.88em;background:var(--chip);color:var(--violet);padding:1px 6px;border-radius:6px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+@media (max-width:620px){.split{grid-template-columns:1fr}}
+.box{border-radius:18px;padding:14px;border:1.5px dashed var(--line)}
+.box h3{margin:0 0 8px;font-size:14px;font:700 13px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
+pre{margin:0;font:500 14px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word}
+.res{font-weight:800;font-size:19px}
+.ok{color:var(--mint)} .bad{color:var(--pink)} .warn{color:var(--amber)}
+.verdict{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--chip);font-size:16px}
+.q{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.q .e{font-size:24px;line-height:1.1}
+.q p{margin:0}
+.q p small{color:var(--mut);display:block;font-size:14.5px}
+.seg{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.seg button{font:600 14px var(--display);border:1.5px solid var(--line);background:transparent;color:inherit;padding:6px 12px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"].y{background:var(--mint);border-color:var(--mint);color:#fff}
+.seg button[aria-pressed="true"].p{background:#f5b041;border-color:#f5b041;color:#1d2340}
+.seg button[aria-pressed="true"].n{background:var(--pink);border-color:var(--pink);color:#fff}
+.score{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.big{font:900 56px/1 var(--display)}
+.bar{flex:1;min-width:200px;height:14px;border-radius:999px;background:var(--chip);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6c4bff,#ff5c8a);transition:width .3s}
+ul.src{margin:0;padding-left:20px;color:var(--mut);font-size:15px}
+ul.src a{color:var(--violet)}
+.foot{text-align:center;color:var(--mut);font-size:14px}
+.foot b{color:var(--ink)}
+
+.race{display:grid;gap:12px}
+.bar2{position:relative;height:34px;border-radius:12px;background:var(--chip);overflow:hidden}
+.bar2 i{position:absolute;left:0;top:0;bottom:0;border-radius:12px;transition:width .3s}
+.bar2 span{position:absolute;left:12px;top:6px;font:700 14px var(--mono);color:#fff;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.lbl{font:700 14px var(--mono);color:var(--mut);margin-bottom:4px}
+.sl{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;font-size:15.5px}
+@media (max-width:560px){.sl{grid-template-columns:1fr 70px}.sl label{grid-column:1/-1}}
+.sl input[type=range]{width:100%;accent-color:var(--violet)}
+.sl output{font:700 14px var(--mono);text-align:right}
+.tg{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--chip);font-weight:600;cursor:pointer}
+.tg input{width:18px;height:18px;accent-color:var(--mint)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:center}
+th:first-child,td:first-child{text-align:left}
+th{font:700 12.5px var(--mono);text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+td input{width:20px;height:20px;accent-color:var(--violet)}
+.tablewrap{overflow-x:auto}
+</style>
+</head><body>
+<main class="wrap">
+  <header>
+    <div class="kicker">Agentic AI attacks × containment authority</div>
+    <h1>Under <span class="off">3 hours</span> to admin. Who can <span class="on">pull the plug?</span></h1>
+    <p class="lede">Agencies have reported AI-agent intrusions that reached privileged access in under three hours. CISA's advice: decide in advance who can revoke credentials, disable accounts and isolate systems. Race your own containment time, then check who really holds the kill switch.</p>
+  </header>
+
+  <section class="card" aria-labelledby="r">
+    <h2 id="r">1. The containment race</h2>
+    <p class="hint">Move the sliders to your honest estimate for a compromised agent or service account found at 2am on a weekend.</p>
+    <div class="race">
+      <div class="sl"><label for="d">Detect the activity</label><input id="d" type="range" min="5" max="480" step="5" value="45"><output id="od"></output></div>
+      <div class="sl"><label for="e">Escalate to a decision-maker</label><input id="e" type="range" min="5" max="480" step="5" value="60"><output id="oe"></output></div>
+      <div class="sl"><label for="a">Get approval to act</label><input id="a" type="range" min="0" max="720" step="5" value="120"><output id="oa"></output></div>
+      <div class="sl"><label for="x">Revoke, disable, isolate</label><input id="x" type="range" min="5" max="240" step="5" value="30"><output id="ox"></output></div>
+      <label class="tg"><input type="checkbox" id="pre"> Containment is pre-approved for a named on-call owner (approval step drops to zero)</label>
+      <div><div class="lbl">Agentic attacker, reported cases</div><div class="bar2"><i id="ba" style="background:linear-gradient(90deg,#ff5c8a,#ff9f1c)"></i><span>under 3h to privileged access</span></div></div>
+      <div><div class="lbl">Your containment</div><div class="bar2"><i id="bd"></i><span id="bdt"></span></div></div>
+    </div>
+    <div class="verdict" id="rv"></div>
+  </section>
+
+  <section class="card" aria-labelledby="m">
+    <h2 id="m">2. Who holds the kill switch?</h2>
+    <p class="hint">Tick only what is true and written down today. Your answers stay in this page and are not sent anywhere.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Action</th><th>Named owner</th><th>Pre-approved</th><th>Rehearsed</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card" aria-live="polite">
+    <div class="score"><div class="big" id="pts">0/15</div><div class="bar"><i id="bar"></i></div></div>
+    <div class="verdict" id="band">Tick what is true to see your result.</div>
+  </section>
+
+  <section class="card">
+    <h2>Three better questions for this week</h2>
+    <ul class="src" style="color:inherit">
+      <li>Who can revoke an agent's credentials at 2am without calling a meeting?</li>
+      <li>Which business interruptions have we pre-accepted to contain an attack?</li>
+      <li>How long does containing a compromised agent identity take today, measured, not estimated?</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Evidence</h2>
+    <ul class="src">
+      <li>CISA alert of 30 Nov 2026 on agentic offensive frameworks (ARTEX, Cairn, HexStrike), and its call to authorise containment before an incident: <a href="https://www.techtarget.com/news/cisa-calls-for-faster-containment-of-agentic-ai-intrusions/876289/" target="_blank" rel="noopener">TechTarget</a>. The under-three-hours figure comes from FBI and Canadian Cyber Centre reporting of some intrusions.</li>
+      <li>Only 15% of organisations can contain disruption and recover: <a href="https://newsroom.accenture.com/news/2026/most-large-organizations-lack-cybersecurity-maturity-to-keep-pace-with-ai-threats-according-to-new-accenture-research" target="_blank" rel="noopener">Accenture</a>, 2,275 executives, 14 Dec 2026.</li>
+      <li>81% concerned about excessive AI access; 47% confident they can identify all agents: <a href="https://www.okta.com/newsroom/articles/global-ciso-insights-2026/" target="_blank" rel="noopener">Okta</a> vendor survey, 306 security leaders, July 2026.</li>
+      <li>40% of I&amp;O organisations scaling AI face a business-critical disruption by 2028 without strong governance: <a href="https://www.gartner.com/en/newsroom/press-releases/2026-11-16-gartner-weak-artificial-intelligence-governance-will-lead-to-business-critical-service-disruptions-for-40-percent-of-infrastructure-and-operations-organizations-by-2028" target="_blank" rel="noopener">Gartner</a> prediction, 16 Nov 2026.</li>
+      <li>Savio Lobo, CIO, Ensono: <a href="https://www.informationweek.com/data-governance/ai-governance-s-authority-gap-why-titles-aren-t-solving-the-accountability-problem" target="_blank" rel="noopener">InformationWeek</a>.</li>
+      <li>UAE federal decree-law on AI use by federal entities, 8 Dec 2026: <a href="https://www.gulftoday.ae/news/2026/12/08/uae-issues-federal-decree-law-regulating-use-of-ai-systems-by-federal-entities" target="_blank" rel="noopener">Gulf Today</a>.</li>
+    </ul>
+  </section>
+  <p class="foot">Made by <b>Rambhul Singh</b> · Containment you have to ask permission for is not containment.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=m=>m>=60?(Math.floor(m/60)+'h'+(m%60?' '+(m%60)+'m':'')):m+'m';
+function race(){const pre=$('pre').checked;$('a').disabled=pre;
+ const d=+$('d').value,e=+$('e').value,a=pre?0:+$('a').value,x=+$('x').value,t=d+e+a+x;
+ $('od').textContent=fmt(d);$('oe').textContent=fmt(e);$('oa').textContent=pre?'0m':fmt(a);$('ox').textContent=fmt(x);
+ const max=Math.max(t,180)*1.05;$('ba').style.width=(180/max*100)+'%';$('bd').style.width=(t/max*100)+'%';
+ $('bd').style.background=t<=180?'linear-gradient(90deg,#16b88a,#2f8cff)':'linear-gradient(90deg,#f5b041,#ff5c8a)';
+ $('bdt').textContent=fmt(t)+' to contain';
+ let v;
+ if(t<=180) v='You contain inside the attacker\'s three-hour window, with '+fmt(180-t)+' to spare. Now prove it with a timed drill.';
+ else v='The attacker could reach privileged access about '+fmt(t-180)+' before you contain. ';
+ if(t>180&&!pre&&a>0) v+=(a/t>=.3?'Approval alone is '+Math.round(a/t*100)+'% of your time. Pre-approving it is the cheapest fix.':'Look at detection and escalation first.');
+ $('rv').textContent=v}
+['d','e','a','x','pre'].forEach(i=>$(i).addEventListener('input',race));race();
+const A=['Revoke credentials and tokens','Disable accounts and agent identities','Isolate systems','Pause or shut down an AI agent','Invalidate sessions across SaaS'];
+const tb=$('tb');A.forEach((a,i)=>{const r=document.createElement('tr');
+ r.innerHTML='<td>'+a+'</td>'+[0,1,2].map(j=>'<td><input type="checkbox" aria-label="'+a+' '+['named owner','pre-approved','rehearsed'][j]+'"></td>').join('');tb.appendChild(r)});
+tb.addEventListener('change',()=>{const c=[...tb.querySelectorAll('input')];const t=c.filter(x=>x.checked).length;
+ $('pts').textContent=t+'/15';$('bar').style.width=(t/15*100)+'%';
+ const pre=[...tb.rows].filter(r=>r.cells[2].firstChild.checked).length;
+ let m;
+ if(t>=13)m='Strong. The kill switch has an owner, a mandate and practice. Keep timing your drills.';
+ else if(t>=7)m='Partial. Someone can act, but probably after a meeting. Close the pre-approved column first.';
+ else m='Exposed. In an agentic intrusion, containment would wait for a decision. Name owners and pre-approve the top three actions this week.';
+ m+=' Pre-approved actions: '+pre+' of 5.';$('band').textContent=m});
+</script>
+</body></html>
