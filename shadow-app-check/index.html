@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shadow App Check</title>
+<meta name="description" content="Triage an internal tool someone built with an AI assistant, get a copy-ready security prompt, and score how easy your safe path really is. By Rambhul Singh.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{--ink:#1d2340;--mut:#5b6283;--violet:#6c4bff;--pink:#ff5c8a;--mint:#16b88a;--amber:#e8790a;--sky:#2f8cff;
+--card:rgba(255,255,255,.78);--line:#e6e1fb;--bg:#f4f1ff;--chip:#efeaff;--display:Outfit,"Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#eef0ff;--mut:#a8aed0;--card:rgba(30,30,56,.82);--line:#33335a;--bg:#14142a;--chip:#2a2650;color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#eef0ff;--mut:#a8aed0;--card:rgba(30,30,56,.82);--line:#33335a;--bg:#14142a;--chip:#2a2650;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:17px/1.5 var(--display);background:
+radial-gradient(500px 400px at 0 0,rgba(255,92,138,.18),transparent 70%),
+radial-gradient(560px 460px at 100% 20%,rgba(47,140,255,.16),transparent 70%),
+radial-gradient(600px 500px at 0 80%,rgba(22,184,138,.14),transparent 70%),var(--bg);
+padding:28px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px));min-height:100vh}
+.wrap{max-width:820px;margin:0 auto;display:grid;gap:18px}
+.kicker{font:700 13px var(--mono);letter-spacing:2px;text-transform:uppercase;color:var(--violet)}
+h1{font-weight:900;font-size:clamp(32px,7vw,54px);line-height:1.02;margin:4px 0 6px;letter-spacing:-1px}
+h1 .on{color:var(--mint)} h1 .off{color:var(--pink)}
+.lede{color:var(--mut);margin:0;font-size:18px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:26px;padding:20px 22px;box-shadow:0 14px 34px rgba(60,50,140,.10)}
+h2{font-size:24px;margin:0 0 4px;font-weight:800}
+.hint{color:var(--mut);margin:0 0 14px;font-size:15.5px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;border:1.5px solid var(--line);cursor:pointer;background:transparent;color:inherit;font:inherit;text-align:left;width:100%}
+.opt:hover{border-color:var(--violet)}
+.opt input{margin-top:5px;accent-color:var(--violet);width:18px;height:18px;flex:0 0 auto}
+.opt b{display:block}
+.opt small{color:var(--mut);font-size:14.5px}
+.mono{font-family:var(--mono);font-size:.88em;background:var(--chip);color:var(--violet);padding:1px 6px;border-radius:6px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+@media (max-width:620px){.split{grid-template-columns:1fr}}
+.box{border-radius:18px;padding:14px;border:1.5px dashed var(--line)}
+.box h3{margin:0 0 8px;font-size:14px;font:700 13px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
+pre{margin:0;font:500 14px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word}
+.res{font-weight:800;font-size:19px}
+.ok{color:var(--mint)} .bad{color:var(--pink)} .warn{color:var(--amber)}
+.verdict{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--chip);font-size:16px}
+.q{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.q .e{font-size:24px;line-height:1.1}
+.q p{margin:0}
+.q p small{color:var(--mut);display:block;font-size:14.5px}
+.seg{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.seg button{font:600 14px var(--display);border:1.5px solid var(--line);background:transparent;color:inherit;padding:6px 12px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"].y{background:var(--mint);border-color:var(--mint);color:#fff}
+.seg button[aria-pressed="true"].p{background:#f5b041;border-color:#f5b041;color:#1d2340}
+.seg button[aria-pressed="true"].n{background:var(--pink);border-color:var(--pink);color:#fff}
+.score{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.big{font:900 56px/1 var(--display)}
+.bar{flex:1;min-width:200px;height:14px;border-radius:999px;background:var(--chip);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6c4bff,#ff5c8a);transition:width .3s}
+ul.src{margin:0;padding-left:20px;color:var(--mut);font-size:15px}
+ul.src a{color:var(--violet)}
+.foot{text-align:center;color:var(--mut);font-size:14px}
+.foot b{color:var(--ink)}
+
+
+.grp{font:700 13px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--mut);margin:16px 0 8px}
+.tier{margin-top:16px;padding:16px;border-radius:18px;border:2px solid var(--line)}
+.tier .t{font:900 26px/1.1 var(--display)}
+.tier.g{border-color:var(--mint)} .tier.a{border-color:#f5b041} .tier.r{border-color:var(--pink)}
+.fix{margin:10px 0 0;padding-left:20px}
+.fix li{margin:4px 0}
+.copyrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.btn{font:700 14px var(--display);border:0;border-radius:999px;padding:8px 16px;background:linear-gradient(135deg,#6c4bff,#ff5c8a);color:#fff;cursor:pointer}
+.btn:focus-visible,.opt:focus-within,.seg button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input[type=text]{width:100%;font:inherit;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:inherit}
+.theme{justify-self:end;font:600 13px var(--mono);border:1.5px solid var(--line);background:var(--card);color:inherit;border-radius:999px;padding:6px 12px;cursor:pointer}
+</style></head><body>
+<main class="wrap">
+  <button class="theme" id="theme" type="button" aria-label="Toggle dark mode">◐ Theme</button>
+  <header>
+    <div class="kicker">🧑‍💻 Citizen-built AI apps · self-check</div>
+    <h1>Built in an <span class="on">afternoon.</span><br>Reviewed <span class="off">never?</span></h1>
+    <p class="lede">An operations manager's scheduling app. A finance dashboard pulling from three systems. A customer lookup tool. Useful, so they spread. Two minutes here tells you which ones need a look first.</p>
+  </header>
+
+  <section class="card" aria-labelledby="h-a">
+    <h2 id="h-a">1 · Triage one app</h2>
+    <p class="hint">Pick an app someone built with an AI coding assistant. Tick what's true today. Nothing leaves your browser.</p>
+    <label for="appname" class="grp" style="display:block;margin-top:0">App name (optional)</label>
+    <input type="text" id="appname" placeholder="e.g. Customer lookup tool" maxlength="60">
+
+    <div class="grp">What does it touch?</div>
+    <div class="opts" id="touch">
+      <label class="opt"><input type="checkbox" value="cust"><span><b>Customer data</b><small>names, invoices, contact details, anything personal</small></span></label>
+      <label class="opt"><input type="checkbox" value="cred"><span><b>Credentials or API keys</b><small>it logs in to other systems on someone's behalf</small></span></label>
+      <label class="opt"><input type="checkbox" value="prod"><span><b>Production systems</b><small>reads from or writes to live business systems</small></span></label>
+      <label class="opt"><input type="checkbox" value="shared"><span><b>Other people rely on it</b><small>it's no longer just the builder's own tool</small></span></label>
+    </div>
+
+    <div class="grp">What's already in place?</div>
+    <div class="opts" id="ctrl">
+      <label class="opt"><input type="checkbox" value="auth"><span><b>Login required</b><small>not just "anyone with the link"</small></span></label>
+      <label class="opt"><input type="checkbox" value="secrets"><span><b>No keys in the code</b><small>secrets live in a vault or managed store</small></span></label>
+      <label class="opt"><input type="checkbox" value="log"><span><b>Logging</b><small>you could tell who did what, and when</small></span></label>
+      <label class="opt"><input type="checkbox" value="deps"><span><b>Packages reviewed or scanned</b><small>dependencies checked, not just whatever the assistant pulled in</small></span></label>
+      <label class="opt"><input type="checkbox" value="owner"><span><b>Named owner and a backup</b><small>someone answers for it when the builder is on leave</small></span></label>
+      <label class="opt"><input type="checkbox" value="known"><span><b>Security knows it exists</b><small>it's on an inventory somewhere</small></span></label>
+    </div>
+
+    <div class="tier" id="tier" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-b">
+    <h2 id="h-b">2 · The prompt the builder skipped</h2>
+    <p class="hint">AI coding tools often suggest the right controls when asked, and skip them when not. This prompt is built from the gaps you ticked above. Paste it into the assistant that wrote the app.</p>
+    <div class="box">
+      <div class="copyrow"><h3 style="margin:0">Copy into the assistant</h3><button class="btn" id="copy" type="button">Copy</button></div>
+      <pre id="prompt"></pre>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-c">
+    <h2 id="h-c">3 · Is your safe path the easy one?</h2>
+    <p class="hint">If the safe environment is easier than the unsafe one, most people will use it. Score your organisation on the five practices.</p>
+    <div id="prac"></div>
+    <div class="score" style="margin-top:14px"><div class="big" id="sc">0<small style="font-size:24px;color:var(--mut)">/10</small></div><div class="bar"><i id="scbar"></i></div></div>
+    <div class="verdict" id="scv"></div>
+  </section>
+
+  <section class="card">
+    <h2>The better questions</h2>
+    <div class="q"><div class="e">🗂️</div><p>How many internal apps in your environment were built by AI and never reviewed?<small>If nobody can answer, the inventory is the first control.</small></p></div>
+    <div class="q"><div class="e">🛣️</div><p>Is our sanctioned place to build easier than a personal laptop and a public link?<small>If not, people will keep choosing the fast path.</small></p></div>
+    <div class="q"><div class="e">👤</div><p>Who answers for this tool when its builder is on leave?<small>Ownership is part of the design, not an afterthought.</small></p></div>
+  </section>
+
+  <p class="foot">Creativity and control can coexist, if someone designs for both.<br><b>Rambhul Singh</b> · <a href="../" style="color:var(--violet)">more self-checks</a></p>
+</main>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const on=g=>$$('#'+g+' input:checked').map(i=>i.value);
+const FIX={auth:['Require login (single sign-on if you have it).','Add login so only named users can open it, using our single sign-on if possible.'],
+secrets:['Move keys out of the code into a secrets store, then rotate them.','Find every hard-coded password, token or API key, move them to environment variables or a secrets manager, and tell me which ones to rotate.'],
+log:['Add logging of who did what, and when.','Add logging for sign-ins, data access and changes, with user, action and timestamp. Never log secrets or personal data.'],
+deps:['Scan dependencies and pin versions.','List every package this app uses, flag any that are unmaintained or have known vulnerabilities, and pin exact versions.'],
+owner:['Name an owner and a backup.',null],
+known:['Register it with security.',null]};
+function tier(){
+  const t=on('touch'),c=on('ctrl'),miss=Object.keys(FIX).filter(k=>!c.includes(k));
+  const sens=t.filter(x=>x!=='shared').length, shared=t.includes('shared');
+  let cls,head,body;
+  if(sens===0&&!shared){cls='g';head='🟢 Personal tool';body='Low stakes today. Keep it that way: if it starts touching customer data, credentials or production, it crosses the threshold.'}
+  else if(sens===0){cls='a';head='🟡 Others rely on it';body='No sensitive data yet, but people depend on it. Give it an owner and get it on the inventory before it grows.'}
+  else if(miss.length<=1){cls='g';head='🟢 Crossed the threshold, mostly covered';body='It touches sensitive things and most controls are in place. A short, lightweight review should be enough.'}
+  else if(sens>=2||(shared&&miss.length>=3)){cls='r';head='🔴 Review before anyone else relies on it';body='It touches '+t.filter(x=>x!=='shared').length+' sensitive area'+(sens>1?'s':'')+' with '+miss.length+' controls missing. This is the one that breaks, or gets asked to connect to production data.'}
+  else{cls='a';head='🟡 Needs a lightweight review';body='It crossed the threshold. Close the gaps below before more people start using it.'}
+  const name=$('#appname').value.trim();
+  $('#tier').className='tier '+cls;
+  $('#tier').innerHTML='<div class="t">'+head+'</div><p style="margin:8px 0 0">'+(name?'<b>'+esc(name)+'</b>: ':'')+body+'</p>'+(miss.length?'<ul class="fix">'+miss.map(k=>'<li>'+FIX[k][0]+'</li>').join('')+'</ul>':'<p class="ok" style="margin:8px 0 0;font-weight:700">✓ All six controls in place.</p>');
+  const steps=miss.filter(k=>FIX[k][1]).map(k=>FIX[k][1]);
+  const ctx=[];if(t.includes('cust'))ctx.push('customer data');if(t.includes('cred'))ctx.push('credentials for other systems');if(t.includes('prod'))ctx.push('production systems');
+  let p='You helped me build '+(name?'"'+name+'"':'this app')+'. Before other people rely on it, review it for security.';
+  if(ctx.length)p+=' It handles '+ctx.join(', ')+'.';
+  p+='\n\n'+(steps.length?steps.map((s,i)=>(i+1)+'. '+s).join('\n'):'1. Check that login, secrets handling, logging and dependency checks are all still correct.');
+  p+='\n'+((steps.length||1)+1)+'. Check for public endpoints that should not be reachable without login.\n'+((steps.length||1)+2)+'. Explain each change in plain language, and list anything you could not fix.';
+  $('#prompt').textContent=p;
+}
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const PR=[['🏗️','A sanctioned place to build and host','Authentication, secrets management and logging already in place.'],
+['🚦','A simple threshold','Anything touching customer data, credentials or production gets a lightweight review first.'],
+['🔍','Automatic scanning','Exposed keys, public endpoints, unvetted packages.'],
+['👤','Clear ownership','The builder owns the tool, including what happens when they go on leave.'],
+['🧠','Builders taught to ask about security','Not just features.']];
+const st=PR.map(()=>0);
+$('#prac').innerHTML=PR.map((p,i)=>'<div class="q"><div class="e">'+p[0]+'</div><div><p><b>'+p[1]+'</b><small>'+p[2]+'</small></p><div class="seg" role="group" aria-label="'+p[1]+'"><button type="button" class="n" data-i="'+i+'" data-v="0" aria-pressed="true">Not yet</button><button type="button" class="p" data-i="'+i+'" data-v="1" aria-pressed="false">Partly</button><button type="button" class="y" data-i="'+i+'" data-v="2" aria-pressed="false">In place</button></div></div></div>').join('');
+$('#prac').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[b.dataset.i]=+b.dataset.v;
+  b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));score()});
+function score(){const s=st.reduce((a,b)=>a+b,0);$('#sc').firstChild.nodeValue=s;$('#scbar').style.width=s*10+'%';
+  const weak=PR.filter((p,i)=>st[i]===0).map(p=>p[1].toLowerCase());
+  $('#scv').innerHTML=s>=9?'<b class="ok">Safe by default.</b> The safe path is probably the easy one. Test it: ask a new builder where they would host an app.':
+  s>=5?'<b class="warn">Partly designed.</b> People will still take the fast path where gaps remain'+(weak.length?': start with '+weak[0]+'.':'.'):
+  '<b class="bad">The unsafe path is the easy one.</b> Builders are solving real problems faster than central IT. Start with '+(weak[0]||'a sanctioned place to build')+'.'}
+$$('#touch input,#ctrl input').forEach(i=>i.addEventListener('change',tier));$('#appname').addEventListener('input',tier);
+$('#copy').addEventListener('click',()=>{navigator.clipboard.writeText($('#prompt').textContent).then(()=>{$('#copy').textContent='Copied ✓';setTimeout(()=>$('#copy').textContent='Copy',1500)}).catch(()=>{})});
+$('#theme').addEventListener('click',()=>{const r=document.documentElement,d=r.dataset.theme==='dark'||(!r.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);r.dataset.theme=d?'light':'dark'});
+tier();score();
+</script>
+</body></html>
